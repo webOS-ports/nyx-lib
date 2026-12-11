@@ -67,6 +67,14 @@ typedef enum
 {
 	NYX_TOUCHPANEL_MODE_DEFAULT = 0,        /**< value NYX_TOUCHPANEL_MODE_DEFAULT. */
 	NYX_TOUCHPANEL_MODE_VIRTUAL_KEYBOARD = 1,   /**< value NYX_TOUCHPANEL_MODE_VIRTUAL_KEYBOARD. */
+	/**
+	 * The panel's own wake gesture (double tap to wake) is armed: with the
+	 * display off the controller keeps listening and reports the gesture as an
+	 * event with one item whose gestureKey is KEY_WAKEUP (linux/input.h).
+	 * A bit of the mode mask, so it combines with the other modes. A module
+	 * whose device has no such gesture answers NYX_ERROR_NOT_IMPLEMENTED.
+	 */
+	NYX_TOUCHPANEL_MODE_WAKE_GESTURE = 2,
 } nyx_touchpanel_mode_t;
 
 typedef struct
@@ -77,7 +85,7 @@ typedef struct
 	nyx_touchpanel_state_t state;   /**< value state of touch event. */
 	int32_t x;          /**< value x coordinate of touch event. */
 	int32_t y;          /**< value y coordinate of touch event. */
-	int32_t gestureKey;     /**< value gestureKey is the raw gesture key value to be interpretted by caller */
+	int32_t gestureKey;     /**< value gestureKey is the raw gesture key value to be interpretted by caller; -1 for none, KEY_WAKEUP for the panel's wake gesture (see NYX_TOUCHPANEL_MODE_WAKE_GESTURE) */
 	int32_t xVelocity;      /**< value xVelocity is the xVelocity associated with the gestureKey */
 	int32_t yVelocity;      /**< value yVelocity is the yVelocity associated with the gestureKey */
 	float weight;           /**< value weight of touch event. */
