@@ -31,6 +31,8 @@
 #include <inttypes.h>
 #include <errno.h>
 
+#include <glib.h>
+
 #include <nyx/module/nyx_log.h>
 #include "msgid.h"
 
@@ -39,7 +41,7 @@
 int32_t nyx_utils_read_value(char *path)
 {
 	int32_t val = -1;
-	int32_t converted;
+	long converted;
 	char buffer[READ_BUFFER_SIZE];
 	char *endptr = NULL;
 	ssize_t r = -1;
@@ -65,11 +67,13 @@ int32_t nyx_utils_read_value(char *path)
 		{
 			// NUL_terminate the buffer and try to convert.
 			buffer[r] = '\0';
-			converted = (int32_t) strtol(buffer, &endptr, 10);
+			converted = strtol(buffer, &endptr, 10);
 
 			if (endptr != buffer)
 			{
-				val = converted;
+				/* As strtol() itself does where a long has 32 bits, instead of
+				 * wrapping round to some other number where it has 64. */
+				val = (int32_t) CLAMP(converted, INT32_MIN, INT32_MAX);
 			}
 		}
 	}
