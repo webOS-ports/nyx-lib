@@ -18,12 +18,7 @@
 
 PmLogContext getNyxContext()
 {
-	static PmLogContext logContext = 0;
-
-	if (0 == logContext)
-	{
-		logContext = PmLogGetLibContext();
-	}
-
-	return logContext;
+	/* Not cached: modules log from threads of their own, and PmLogLib only hands
+	 * out a pointer it already has. */
+	return PmLogGetLibContext();
 }

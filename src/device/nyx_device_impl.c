@@ -50,6 +50,15 @@ struct nyx_instance_data
 	void *module_ptr;
 	gchar **tokens;
 	int32_t token_count;
+
+	/*
+	 * What the library allocated for the device while nyx_module_open() ran.
+	 * A module that then fails frees its device, and with it the only other
+	 * pointers to these.
+	 */
+	char *name;
+	char *description;
+	GHashTable *method_hash_table;
 };
 
 static int32_t _static_scan_directory(const char *directory_str,
@@ -227,14 +236,36 @@ nyx_error_t nyx_device_release_iterator(nyx_device_iterator_handle_t iterator)
 nyx_error_t nyx_module_set_name(nyx_instance_t instance,
                                 nyx_device_t *device_in_ptr, const char *name_str)
 {
+	CHECK_DEVICE(device_in_ptr);
+
+	struct nyx_instance_data *instance_data = (struct nyx_instance_data *)instance;
+
+	g_free(device_in_ptr->name);
 	device_in_ptr->name = g_strndup(name_str, 256);
+
+	if (NULL != instance_data)
+	{
+		instance_data->name = device_in_ptr->name;
+	}
+
 	return NYX_ERROR_NONE;
 }
 
 nyx_error_t nyx_module_set_description(nyx_instance_t instance,
                                        nyx_device_t *device_in_ptr, const char *description_str)
 {
+	CHECK_DEVICE(device_in_ptr);
+
+	struct nyx_instance_data *instance_data = (struct nyx_instance_data *)instance;
+
+	g_free(device_in_ptr->description);
 	device_in_ptr->description = g_strndup(description_str, 1024);
+
+	if (NULL != instance_data)
+	{
+		instance_data->description = device_in_ptr->description;
+	}
+
 	return NYX_ERROR_NONE;
 }
 
@@ -256,6 +287,7 @@ nyx_error_t nyx_module_register_method(nyx_instance_t instance,
 	{
 		device_in_ptr->method_hash_table = g_hash_table_new(g_direct_hash,
 		                                   g_direct_equal);
+		instance_data->method_hash_table = device_in_ptr->method_hash_table;
 	}
 
 	g_hash_table_replace((GHashTable *)device_in_ptr->method_hash_table,
@@ -277,7 +309,7 @@ nyx_error_t nyx_module_get_argument_value(nyx_instance_t instance,
 {
 	struct nyx_instance_data *instance_data = (struct nyx_instance_data *)instance;
 
-	if (argument_index >= instance_data->token_count)
+	if (argument_index < 0 || argument_index >= instance_data->token_count)
 	{
 		return NYX_ERROR_VALUE_OUT_OF_RANGE;
 	}
@@ -303,6 +335,11 @@ nyx_error_t nyx_device_open(nyx_device_type_t type, nyx_device_id_t id,
 	if (NULL == type_str)
 	{
 		return NYX_ERROR_UNSUPPORTED_DEVICE_TYPE;
+	}
+
+	if (NULL == id || NULL == handle_out_ptr)
+	{
+		return NYX_ERROR_INVALID_VALUE;
 	}
 
 	/*
@@ -428,7 +465,7 @@ nyx_error_t nyx_device_open(nyx_device_type_t type, nyx_device_id_t id,
 	 * nyx_module_get_argument_value() hands back, only for the duration of its
 	 * nyx_module_open(); storing either leaves it holding freed memory.
 	 */
-	struct nyx_instance_data instance;
+	struct nyx_instance_data instance = { 0 };
 
 	instance.tokens = tokens;
 
@@ -449,9 +486,22 @@ nyx_error_t nyx_device_open(nyx_device_type_t type, nyx_device_id_t id,
 	if (NYX_ERROR_NONE != error || NULL == device)
 	{
 		nyx_error(MSGID_NYX_DEVICE_OPEN_ERR , 0 , "open device method failed");
+
+		if (NULL != instance.method_hash_table)
+		{
+			g_hash_table_destroy(instance.method_hash_table);
+		}
+
+		g_free(instance.name);
+		g_free(instance.description);
 		dlclose(module_ptr);
 		g_strfreev(tokens);
-		return error;
+
+		/*
+		 * "No error" without a device must not reach the client, which would
+		 * go on to use a handle it was never given.
+		 */
+		return NYX_ERROR_NONE != error ? error : NYX_ERROR_DEVICE_UNAVAILABLE;
 	}
 
 	device->module_ptr = module_ptr;

@@ -22,12 +22,15 @@
  *******************************************************************************
  */
 
+#include <limits.h>
 #include <pthread.h>
 #include <stdlib.h>
 
 #include <nyx/nyx_client.h>
 #include <nyx/nyx_module.h>
 #include "msgid.h"
+
+#define CALLBACK_STACK_SIZE 65536
 
 struct callback_data
 {
@@ -67,6 +70,17 @@ nyx_error_t nyx_utils_async_callback(nyx_device_t *device_in_ptr,
 
 	struct sched_param param;
 
+	/*
+	 * The least a thread may have depends on the architecture: on arm64 it is
+	 * 128 KiB, and asking for less is refused.
+	 */
+	size_t stack_size = CALLBACK_STACK_SIZE;
+
+	if (stack_size < (size_t) PTHREAD_STACK_MIN)
+	{
+		stack_size = PTHREAD_STACK_MIN;
+	}
+
 	pthread_attr_t thread_attr;
 
 	pthread_attr_init(&thread_attr);
@@ -81,10 +95,10 @@ nyx_error_t nyx_utils_async_callback(nyx_device_t *device_in_ptr,
 
 	pthread_attr_setschedparam(&thread_attr, &param);
 
-	if (pthread_attr_setstacksize(&thread_attr, 65536))
+	if (pthread_attr_setstacksize(&thread_attr, stack_size))
 	{
 		nyx_error(MSGID_NYX_ASYNC_CALLBACK_ERR, 0,
-		          "Could not set thread stack size for display_brightness_thead.");
+		          "Could not set the stack size of the callback thread");
 		pthread_attr_destroy(&thread_attr);
 		return NYX_ERROR_GENERIC;
 	}
