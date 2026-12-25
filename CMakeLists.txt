@@ -28,6 +28,7 @@ set(NYX_API_VERSION_MINOR 3)
 include(webOS/webOS)
 webos_modules_init(1 0 0 QUALIFIER RC7)
 webos_component(${NYX_API_VERSION_MAJOR} ${NYX_API_VERSION_MINOR} 0)
+webos_test_provider(GLIB_TEST)
 
 set(NYX_LIB_ROOT ${WEBOS_INSTALL_LIBDIR}/nyx CACHE PATH "Nyx internal executables install root path")
 set(NYX_CMD_MODULE_DIR ${NYX_LIB_ROOT}/nyxcmd CACHE PATH "nyx-cmd modules directory path")
@@ -69,5 +70,7 @@ target_link_libraries(nyx ${GLIB2_LDFLAGS} ${PMLOG_LDFLAGS} dl pthread rt)
 
 webos_build_pkgconfig()
 webos_build_library()
+
+add_subdirectory(tests)
 
 webos_config_build_doxygen(doc module_api.doxy client_api.doxy)
