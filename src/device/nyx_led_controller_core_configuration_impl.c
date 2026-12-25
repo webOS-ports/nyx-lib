@@ -70,6 +70,11 @@ nyx_error_t nyx_led_controller_core_configuration_create(
     nyx_led_controller_effect_type_t effect_type,
     nyx_led_controller_core_configuration_handle_t *handle_ptr)
 {
+	if (NULL == handle_ptr)
+	{
+		return NYX_ERROR_INVALID_VALUE;
+	}
+
 	nyx_led_controller_core_configuration *configuration =
 	    (nyx_led_controller_core_configuration *)calloc(1,
 	            sizeof(nyx_led_controller_core_configuration));
@@ -144,6 +149,10 @@ nyx_error_t nyx_led_controller_core_configuration_set_param(
 	nyx_led_controller_core_configuration *configuration =
 	    (nyx_led_controller_core_configuration *) handle;
 
+	if (NULL == configuration)
+	{
+		return NYX_ERROR_INVALID_HANDLE;
+	}
 
 	switch (param)
 	{
@@ -256,7 +265,7 @@ nyx_error_t nyx_led_controller_core_configuration_set_param(
 			break;
 
 		default:
-			break;
+			return NYX_ERROR_INVALID_VALUE;
 	}
 
 	return NYX_ERROR_NONE;
@@ -269,6 +278,11 @@ nyx_error_t nyx_led_controller_core_configuration_get_param(
 {
 	nyx_led_controller_core_configuration *configuration =
 	    (nyx_led_controller_core_configuration *) handle;
+
+	if (NULL == configuration)
+	{
+		return NYX_ERROR_INVALID_HANDLE;
+	}
 
 	switch (param)
 	{
@@ -369,7 +383,7 @@ nyx_error_t nyx_led_controller_core_configuration_get_param(
 			break;
 
 		default:
-			break;
+			return NYX_ERROR_INVALID_VALUE;
 	}
 
 	return NYX_ERROR_NONE;
@@ -381,6 +395,12 @@ nyx_error_t nyx_led_controller_core_configuration_finalize(
 
 	nyx_led_controller_core_configuration *configuration =
 	    (nyx_led_controller_core_configuration *) handle;
+
+	if (NULL == configuration)
+	{
+		return NYX_ERROR_INVALID_HANDLE;
+	}
+
 	configuration->final = true;
 
 	return NYX_ERROR_NONE;
@@ -391,6 +411,12 @@ nyx_error_t nyx_led_controller_core_configuration_is_finalized(
 {
 	nyx_led_controller_core_configuration *configuration =
 	    (nyx_led_controller_core_configuration *) handle;
+
+	if (NULL == configuration)
+	{
+		return NYX_ERROR_INVALID_HANDLE;
+	}
+
 	*value_out_ptr = configuration->final;
 	return NYX_ERROR_NONE;
 }

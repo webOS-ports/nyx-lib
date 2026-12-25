@@ -395,7 +395,7 @@ typedef nyx_error_t (*nyx_security2_crypt_aes_function_t)(
     int encrypt, const unsigned char *src, int srclen, unsigned char *dest,
     int *destlen,
     const unsigned char *iv, int ivlen, nyx_security_padding_t padding,
-    const unsigned char *nextIv, int nextIvLen);
+    unsigned char *nextIv, int nextIvLen);
 typedef nyx_error_t (*nyx_security2_crypt_aes_simple_function_t)(
     nyx_device_handle_t handle, const unsigned char *keydata, int keybits,
     nyx_security_block_mode_t mode,
@@ -418,7 +418,7 @@ typedef nyx_error_t (*nyx_security2_crypt_des3_function_t)(
     int encrypt, const unsigned char *src, int srclen, unsigned char *dest,
     int *destlen,
     const unsigned char *iv, int ivlen, nyx_security_padding_t padding,
-    const unsigned char *nextIv, int nextIvLen);
+    unsigned char *nextIv, int nextIvLen);
 typedef nyx_error_t (*nyx_security2_crypt_des3_simple_function_t)(
     nyx_device_handle_t handle, const unsigned char *keydata,
     nyx_security_block_mode_t mode,
